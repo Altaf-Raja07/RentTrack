@@ -4,26 +4,16 @@ import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 
-import { Logo } from "@/components/layout/logo";
-import { SidebarFooter } from "@/components/layout/sidebar-footer";
-import { SidebarNav } from "@/components/layout/sidebar-nav";
-import { Sidebar } from "@/components/layout/sidebar";
-import { Topbar } from "@/components/layout/topbar";
-
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
+import { Header } from "@/components/layout/Header";
+import { Logo } from "@/components/layout/Logo";
+import { Sidebar, SidebarNavigation } from "@/components/layout/Sidebar";
+import { SidebarFooter } from "@/components/layout/SidebarFooter";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -52,54 +42,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     setOpenPathname(null);
   }, []);
 
-  useEffect(() => {
-    if (!isMobileNavOpen) return;
-
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMobileNav();
-        return;
-      }
-
-      if (event.key !== "Tab") return;
-
-      const drawer = drawerRef.current;
-      if (!drawer) return;
-
-      const focusable = Array.from(
-        drawer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previouslyFocused?.focus();
-    };
-  }, [isMobileNavOpen, closeMobileNav]);
+  useFocusTrap({
+    active: isMobileNavOpen,
+    containerRef: drawerRef,
+    initialFocusRef: closeButtonRef,
+    onClose: closeMobileNav,
+  });
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -113,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar />
 
       <div className="flex min-h-dvh flex-col lg:pl-[17rem]">
-        <Topbar
+        <Header
           menuButtonRef={menuButtonRef}
           isMobileNavOpen={isMobileNavOpen}
           onOpenMobileNav={openMobileNav}
@@ -155,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-4">
-              <SidebarNav onNavigate={closeMobileNav} />
+              <SidebarNavigation onNavigate={closeMobileNav} />
             </div>
             <div className="shrink-0 border-t border-line p-3">
               <SidebarFooter />

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Settings } from "lucide-react";
 
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { PageHeader } from "@/components/ui/page-header";
+import { ModulePlaceholder } from "@/components/ModulePlaceholder";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
   title: "Settings",

@@ -8,11 +8,11 @@ export function SidebarFooter() {
           aria-hidden="true"
           className="size-1.5 rounded-full bg-amber-500 ring-4 ring-amber-500/15"
         />
-        <p className="text-sm font-medium text-ink">Foundation preview</p>
+        <p className="text-sm font-medium text-ink">Demo preview</p>
       </div>
       <p className="mt-1.5 text-xs leading-5 text-ink-muted">
-        Modules are being rolled out step by step. No live data is connected
-        yet.
+        Sample data is shown across the dashboard. Live data isn&apos;t
+        connected yet.
       </p>
       <p className="mt-3 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-subtle">
         RentTrack v{version}

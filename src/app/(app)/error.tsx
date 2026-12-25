@@ -4,8 +4,8 @@ import { CircleAlert, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button, buttonStyles } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 function getErrorDigest(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("digest" in error)) {

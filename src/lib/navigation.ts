@@ -1,6 +1,7 @@
 import {
   BarChart3,
   LayoutDashboard,
+  MessageCircle,
   Settings,
   Users,
   Wallet,
@@ -22,9 +23,10 @@ export const navSections: NavSection[] = [
   {
     label: "Workspace",
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
       { label: "Residents", href: "/residents", icon: Users },
-      { label: "Rent & Payments", href: "/rent", icon: Wallet },
+      { label: "Rent & Payments", href: "/payments", icon: Wallet },
+      { label: "Reminders", href: "/reminders", icon: MessageCircle },
       { label: "Reports", href: "/reports", icon: BarChart3 },
     ],
   },

@@ -1,7 +1,7 @@
 import { Info, type LucideIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 
 export interface ModulePlaceholderProps {
   icon: LucideIcon;

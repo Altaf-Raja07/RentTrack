@@ -1,8 +1,8 @@
 import { ArrowLeft, Compass } from "lucide-react";
 import Link from "next/link";
 
-import { Logo } from "@/components/layout/logo";
-import { buttonStyles } from "@/components/ui/button";
+import { Logo } from "@/components/layout/Logo";
+import { buttonStyles } from "@/components/ui/Button";
 
 export default function NotFound() {
   return (
