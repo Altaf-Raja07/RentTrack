@@ -1,0 +1,40 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Testing
+/coverage
+
+# Next.js build output
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+.turbo/
+
+# Environment files — never commit real secrets.
+# .env.example (placeholders only) is allowed and documented in README.
+.env
+.env.*
+!.env.example
+
+# Deployment
+.vercel
+
+# Local tooling and OS files
+.DS_Store
+*.pem
+.idea/
+.vscode/*
+!.vscode/extensions.json
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
