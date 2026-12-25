@@ -1,7 +1,7 @@
 import { ArrowUpRight, ReceiptText } from "lucide-react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import {
   Card,
   CardDescription,
@@ -11,23 +11,35 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatCurrency, getInitials } from "@/lib/format";
 import type { RecentPayment } from "@/types/dashboard";
+import type { PaymentStatus } from "@/types/rent";
+
+const statusBadge: Record<PaymentStatus, BadgeVariant> = {
+  paid: "success",
+  pending: "warning",
+  failed: "danger",
+};
 
 export interface RecentPaymentsProps {
   payments: RecentPayment[];
+  /** Selected reporting month, e.g. "December 2026". */
+  monthLabel: string;
 }
 
-/** Latest received payments: a table from `sm` up, stacked rows on mobile. */
-export function RecentPayments({ payments }: RecentPaymentsProps) {
+/**
+ * Latest payment activity for the selected month, pre-sorted newest first by
+ * the data service: a table from `sm` up, stacked rows on mobile.
+ */
+export function RecentPayments({ payments, monthLabel }: RecentPaymentsProps) {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex-row items-start justify-between gap-4">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>Recent payments</CardTitle>
             <Badge variant="outline">Demo</Badge>
           </div>
           <CardDescription>
-            Latest rent payments recorded in your PG.
+            Latest payment activity for {monthLabel}.
           </CardDescription>
         </div>
         <Link
@@ -43,7 +55,7 @@ export function RecentPayments({ payments }: RecentPaymentsProps) {
         <EmptyState
           icon={ReceiptText}
           title="No payments yet"
-          description="Payments you record will appear here so you can review recent activity at a glance."
+          description={`Payments recorded for ${monthLabel} will appear here so you can review recent activity at a glance.`}
         />
       ) : (
         <>
@@ -51,7 +63,7 @@ export function RecentPayments({ payments }: RecentPaymentsProps) {
           <div className="hidden sm:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">
-                Recent rent payments (demo data)
+                Recent rent payments for {monthLabel} (demo data)
               </caption>
               <thead>
                 <tr className="border-b border-line">
@@ -121,7 +133,9 @@ export function RecentPayments({ payments }: RecentPaymentsProps) {
                       {payment.paidOnLabel}
                     </td>
                     <td className="px-6 py-3.5 text-right">
-                      <Badge variant="success">{payment.status}</Badge>
+                      <Badge variant={statusBadge[payment.status]}>
+                        {payment.statusLabel}
+                      </Badge>
                     </td>
                   </tr>
                 ))}
@@ -131,40 +145,39 @@ export function RecentPayments({ payments }: RecentPaymentsProps) {
 
           {/* Mobile */}
           <ul className="divide-y divide-line sm:hidden">
-            {payments.map((payment) => {
-              const shortPaidOn = payment.paidOnLabel.replace(/\s+\d{4}$/, "");
-
-              return (
-                <li
-                  key={payment.id}
-                  className="flex items-center gap-3 px-5 py-3.5"
+            {payments.map((payment) => (
+              <li
+                key={payment.id}
+                className="flex items-center gap-3 px-5 py-3.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-ink-muted ring-1 ring-inset ring-line"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-ink-muted ring-1 ring-inset ring-line"
+                  {getInitials(payment.residentName)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">
+                    {payment.residentName}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-ink-subtle">
+                    Room {payment.roomNumber} · {payment.method} ·{" "}
+                    {payment.paidOnShortLabel}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-semibold text-ink tabular-nums">
+                    {formatCurrency(payment.amount)}
+                  </p>
+                  <Badge
+                    variant={statusBadge[payment.status]}
+                    className="mt-1"
                   >
-                    {getInitials(payment.residentName)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">
-                      {payment.residentName}
-                    </p>
-                    <p className="mt-0.5 text-xs leading-5 text-ink-subtle">
-                      Room {payment.roomNumber} · {payment.method} ·{" "}
-                      {shortPaidOn}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-semibold text-ink tabular-nums">
-                      {formatCurrency(payment.amount)}
-                    </p>
-                    <Badge variant="success" className="mt-1">
-                      {payment.status}
-                    </Badge>
-                  </div>
-                </li>
-              );
-            })}
+                    {payment.statusLabel}
+                  </Badge>
+                </div>
+              </li>
+            ))}
           </ul>
         </>
       )}

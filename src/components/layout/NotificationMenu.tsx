@@ -11,9 +11,9 @@ import { useCallback, useId, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/Badge";
 import { useDismissable } from "@/hooks/useDismissable";
-import { demoDashboard } from "@/lib/demo-data";
+import { demoNotifications } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
-import type { NotificationTone } from "@/types/dashboard";
+import type { NotificationTone } from "@/types/notifications";
 
 const toneStyles: Record<
   NotificationTone,
@@ -31,7 +31,7 @@ const toneStyles: Record<
 export function NotificationMenu() {
   const panelId = useId();
   const [notifications, setNotifications] = useState(() =>
-    demoDashboard.notifications.map((notification) => ({
+    demoNotifications.map((notification) => ({
       ...notification,
       read: false,
     })),
