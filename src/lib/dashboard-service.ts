@@ -1,7 +1,7 @@
 import { cache } from "react";
 
 import { buildDashboardSnapshot } from "@/lib/dashboard-calculations";
-import { demoRentDataset } from "@/lib/demo-data";
+import { getDemoRentDataset } from "@/lib/demo-store";
 import type { DashboardSnapshot } from "@/types/dashboard";
 import type { RentDataset } from "@/types/rent";
 
@@ -9,10 +9,13 @@ import type { RentDataset } from "@/types/rent";
  * Centralised dashboard data service.
  *
  * The UI only talks to `getDashboardData()`. Records come from a
- * `DashboardDataSource`, which today is the clearly labelled DEMO DATA module
- * (`src/lib/demo-data.ts`). When Supabase is integrated, implement the same
- * interface with database queries and swap `dashboardDataSource` below — the
- * calculations, result shape and dashboard components stay unchanged.
+ * `DashboardDataSource`, which today reads the clearly labelled demo store
+ * (`src/lib/demo-store.ts`), seeded from the fictional records in
+ * `src/lib/demo-data.ts`. Resident changes made in the Residents module
+ * update that same store, so dashboard counts reflect them immediately.
+ * When Supabase is integrated, implement the same interface with database
+ * queries and swap `dashboardDataSource` below — the calculations, result
+ * shape and dashboard components stay unchanged.
  */
 
 export interface DashboardDataSource {
@@ -21,11 +24,11 @@ export interface DashboardDataSource {
   fetchRentDataset(): Promise<RentDataset>;
 }
 
-/** Local DEMO DATA source. Replace with a Supabase-backed source in Task 5. */
+/** Local DEMO DATA source backed by the in-memory demo store. */
 export const demoDashboardDataSource: DashboardDataSource = {
   id: "demo",
   async fetchRentDataset() {
-    return demoRentDataset;
+    return getDemoRentDataset();
   },
 };
 

@@ -8,6 +8,10 @@ import {
   isBillingMonth,
   listBillingMonthsEndingAt,
 } from "@/lib/date";
+import {
+  calculateSettledAmounts,
+  sumPaidByObligation,
+} from "@/lib/rent-ledger";
 import { describeRentDue } from "@/lib/rent-status";
 import type {
   DashboardSnapshot,
@@ -71,23 +75,10 @@ function indexLedger(dataset: RentDataset): LedgerIndex {
     }
   }
 
-  const paidByObligation = new Map<string, number>();
-  for (const payment of dataset.payments) {
-    if (payment.status !== "paid") continue;
-    paidByObligation.set(
-      payment.obligationId,
-      (paidByObligation.get(payment.obligationId) ?? 0) + payment.amount,
-    );
-  }
-
-  const settledByObligation = new Map<string, number>();
-  for (const obligation of dataset.rentObligations) {
-    const paid = paidByObligation.get(obligation.id) ?? 0;
-    settledByObligation.set(
-      obligation.id,
-      Math.max(0, Math.min(obligation.amountDue, paid)),
-    );
-  }
+  const settledByObligation = calculateSettledAmounts(
+    dataset.rentObligations,
+    sumPaidByObligation(dataset.payments),
+  );
 
   return {
     residentById,

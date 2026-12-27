@@ -22,6 +22,15 @@ export function formatCompactCurrency(amount: number): string {
   return `₹${amount}`;
 }
 
+/**
+ * Display an E.164 Indian mobile number, e.g. "+919876543210" ->
+ * "+91 98765 43210". Values that don't match are returned unchanged.
+ */
+export function formatPhone(phone: string): string {
+  const match = /^\+91(\d{5})(\d{5})$/.exec(phone.trim());
+  return match ? `+91 ${match[1]} ${match[2]}` : phone;
+}
+
 /** Initials for avatar placeholders, e.g. "Priya Sharma" -> "PS". */
 export function getInitials(name: string): string {
   return name

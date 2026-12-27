@@ -218,3 +218,14 @@ export function formatIsoDate(
 export function getIsoYear(date: IsoDate): number {
   return new Date(isoDateToUtcMs(date)).getUTCFullYear();
 }
+
+/**
+ * Calendar date of a stored UTC timestamp (`YYYY-MM-DDTHH:mm:ss.sssZ`),
+ * formatted like `formatIsoDate` so records created in UTC never shift a day.
+ */
+export function formatIsoDateTime(
+  timestamp: string,
+  style: "short" | "medium" | "long" = "medium",
+): string {
+  return formatIsoDate(timestamp.slice(0, 10), style);
+}

@@ -1,31 +1,58 @@
 import type { Metadata } from "next";
-import { Users } from "lucide-react";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
-import { ModulePlaceholder } from "@/components/ModulePlaceholder";
+import { SectionError } from "@/components/dashboard/SectionError";
+import { ResidentsPageSkeleton } from "@/components/residents/ResidentsSkeleton";
+import { ResidentsView } from "@/components/residents/ResidentsView";
 import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  getResidentsListData,
+  parseResidentsListQuery,
+} from "@/lib/resident-service";
+import type { SearchParamsPromise } from "@/lib/search-params";
 
 export const metadata: Metadata = {
   title: "Residents",
 };
 
-export default function ResidentsPage() {
+/**
+ * Loads the resident list snapshot for the current URL controls
+ * (`q`, `status`, `sort`, `page`) on every request. `connection()` keeps the
+ * read dynamic so changes made to the demo store appear immediately.
+ */
+async function ResidentsPageContent({
+  searchParams,
+}: {
+  searchParams: SearchParamsPromise;
+}) {
+  await connection();
+
+  const params = await searchParams;
+  const query = parseResidentsListQuery(params);
+  const result = await getResidentsListData(query);
+
+  if (result.status === "error") {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Residents"
+          description="Manage your PG residents and their information."
+        />
+        <SectionError title="Residents unavailable" message={result.message} />
+      </div>
+    );
+  }
+
+  return <ResidentsView snapshot={result.data} />;
+}
+
+export default function ResidentsPage({
+  searchParams,
+}: PageProps<"/residents">) {
   return (
-    <>
-      <PageHeader
-        title="Residents"
-        description="Keep every resident's details, room and rent plan in one organised place."
-      />
-      <ModulePlaceholder
-        icon={Users}
-        title="Resident management is on the way"
-        description="Soon you'll be able to add residents, assign rooms and keep contact details up to date — no more scattered notebooks or spreadsheets. Only the dashboard preview uses demo data right now."
-        planned={[
-          "Add and edit resident profiles",
-          "Room and bed assignments",
-          "Search and filter residents",
-          "Move-in, move-out and active status",
-        ]}
-      />
-    </>
+    <Suspense fallback={<ResidentsPageSkeleton />}>
+      <ResidentsPageContent searchParams={searchParams} />
+    </Suspense>
   );
 }
