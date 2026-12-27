@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowUpRight,
   CalendarDays,
   Home,
   Mail,
@@ -37,9 +38,9 @@ export interface ResidentDetailProps {
 
 const rentStatusBadge: Record<ResidentRentRecord["status"], BadgeVariant> = {
   paid: "success",
+  "partially-paid": "info",
+  pending: "warning",
   overdue: "danger",
-  "due-soon": "warning",
-  upcoming: "info",
 };
 
 const paymentStatusBadge: Record<PaymentStatus, BadgeVariant> = {
@@ -109,13 +110,25 @@ function SummaryTile({
 
 function AttemptRow({ attempt }: { attempt: ResidentPaymentAttempt }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-muted">
-      <span className="min-w-0">
-        <span className="font-medium text-ink tabular-nums">
-          {attempt.amountLabel}
-        </span>{" "}
-        · {attempt.method} · {attempt.paidOnLabel}
-      </span>
+    <li className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs text-ink-muted">
+      <div className="min-w-0">
+        <p>
+          <span className="font-medium text-ink tabular-nums">
+            {attempt.amountLabel}
+          </span>{" "}
+          · {attempt.method} · {attempt.paidOnLabel}
+        </p>
+        {attempt.transactionRef ? (
+          <p className="mt-0.5 break-words text-[0.6875rem] leading-5 text-ink-subtle">
+            Ref: {attempt.transactionRef}
+          </p>
+        ) : null}
+        {attempt.notes ? (
+          <p className="mt-0.5 break-words text-[0.6875rem] leading-5 text-ink-subtle">
+            Note: {attempt.notes}
+          </p>
+        ) : null}
+      </div>
       <Badge variant={paymentStatusBadge[attempt.status]}>
         {attempt.statusLabel}
       </Badge>
@@ -348,10 +361,19 @@ export function ResidentDetail({ snapshot }: ResidentDetailProps) {
                   ))}
                 </ul>
 
-                <div className="border-t border-line bg-canvas/50 px-6 py-3.5 text-xs leading-5 text-ink-subtle">
-                  Outstanding balances count cleared payments only — pending
-                  and failed attempts do not reduce what is owed. This page
-                  never creates or edits rent or payment records.
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-canvas/50 px-6 py-3.5 text-xs leading-5 text-ink-subtle">
+                  <p className="min-w-0 flex-1">
+                    Outstanding balances count cleared payments only — pending
+                    and failed attempts do not reduce what is owed. Record or
+                    review payments in Rent &amp; Payments.
+                  </p>
+                  <Link
+                    href="/payments"
+                    className="inline-flex shrink-0 items-center gap-1 rounded font-medium text-brand-700 transition-colors hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
+                  >
+                    Rent &amp; Payments
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               </>
             )}

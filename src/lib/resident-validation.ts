@@ -1,5 +1,6 @@
 import { formatIsoDate, isIsoDate } from "@/lib/date";
 import { formatCurrency } from "@/lib/format";
+import { parseWholeRupees } from "@/lib/money";
 import type { EmergencyContact, IsoDate } from "@/types/rent";
 import type {
   ResidentField,
@@ -148,14 +149,6 @@ function validateName(
     return { error: "Use letters, spaces, apostrophes or hyphens only." };
   }
   return { value };
-}
-
-/** Parse a whole-rupee amount, tolerating "₹", commas and spaces. */
-function parseWholeRupees(raw: string): number | null {
-  const cleaned = raw.trim().replace(/[₹,\s]/g, "");
-  if (!/^\d+$/.test(cleaned)) return null;
-  const value = Number(cleaned);
-  return Number.isSafeInteger(value) ? value : null;
 }
 
 export interface ValidateResidentOptions {

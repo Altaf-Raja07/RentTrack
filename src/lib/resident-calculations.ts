@@ -6,15 +6,19 @@ import {
 } from "@/lib/date";
 import { formatCurrency, formatPhone, getInitials } from "@/lib/format";
 import {
-  calculateSettledAmounts,
-  sumPaidByObligation,
+  OBLIGATION_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+} from "@/lib/payment-constants";
+import {
+  calculateObligationBalances,
+  getObligationStatus,
+  type ObligationBalance,
 } from "@/lib/rent-ledger";
 import { describeRentDue } from "@/lib/rent-status";
 import { RESIDENTS_PAGE_SIZE } from "@/lib/residents-url";
 import type {
   IsoDate,
   Payment,
-  PaymentStatus,
   RentDataset,
   RentObligation,
   Resident,
@@ -42,16 +46,10 @@ import type { ResidentFormValues } from "@/types/residents";
  * unchanged when a real database replaces the demo records.
  */
 
-const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  paid: "Paid",
-  pending: "Pending",
-  failed: "Failed",
-};
-
 interface ResidentLedger {
   obligationsByResident: Map<string, RentObligation[]>;
   paymentsByObligation: Map<string, Payment[]>;
-  settledByObligation: Map<string, number>;
+  balancesByObligation: Map<string, ObligationBalance>;
   residentIdsWithPayments: Set<string>;
 }
 
@@ -78,15 +76,15 @@ function indexResidentLedger(dataset: RentDataset): ResidentLedger {
     residentIdsWithPayments.add(payment.residentId);
   }
 
-  const settledByObligation = calculateSettledAmounts(
+  const balancesByObligation = calculateObligationBalances(
     dataset.rentObligations,
-    sumPaidByObligation(dataset.payments),
+    dataset.payments,
   );
 
   return {
     obligationsByResident,
     paymentsByObligation,
-    settledByObligation,
+    balancesByObligation,
     residentIdsWithPayments,
   };
 }
@@ -353,8 +351,13 @@ function buildRentHistory(
   );
 
   return obligations.map((obligation) => {
-    const settledAmount = ledger.settledByObligation.get(obligation.id) ?? 0;
-    const outstandingAmount = Math.max(0, obligation.amountDue - settledAmount);
+    const balance = ledger.balancesByObligation.get(obligation.id) ?? {
+      amountDue: obligation.amountDue,
+      amountPaid: 0,
+      outstanding: obligation.amountDue,
+    };
+    const settledAmount = balance.amountPaid;
+    const outstandingAmount = balance.outstanding;
     const payments = [
       ...(ledger.paymentsByObligation.get(obligation.id) ?? []),
     ].sort(byNewestPaymentFirst);
@@ -368,22 +371,20 @@ function buildRentHistory(
       statusLabel: PAYMENT_STATUS_LABELS[payment.status],
       paidOn: payment.paidOn,
       paidOnLabel: formatIsoDate(payment.paidOn, "medium"),
+      transactionRef: payment.transactionRef ?? null,
+      notes: payment.notes ?? null,
     }));
 
-    let status: ResidentRentRecordStatus;
-    let statusLabel: string;
-    let statusDetail: string | null;
-
-    if (outstandingAmount <= 0) {
-      status = "paid";
-      statusLabel = "Paid";
-      statusDetail = null;
-    } else {
-      const due = describeRentDue(obligation.dueDate, asOfDate);
-      status = due.status;
-      statusLabel = due.badgeLabel;
-      statusDetail = due.timingLabel;
-    }
+    const status: ResidentRentRecordStatus = getObligationStatus(
+      obligation,
+      settledAmount,
+      asOfDate,
+    );
+    const statusLabel = OBLIGATION_STATUS_LABELS[status];
+    const statusDetail =
+      outstandingAmount > 0
+        ? describeRentDue(obligation.dueDate, asOfDate).timingLabel
+        : null;
 
     const latestSettled = payments.find((payment) => payment.status === "paid");
 

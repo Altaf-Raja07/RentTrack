@@ -3,6 +3,7 @@ import type {
   EmergencyContact,
   IsoDate,
   IsoDateTime,
+  ObligationStatus,
   PaymentMethod,
   PaymentStatus,
   ResidentStatus,
@@ -114,11 +115,8 @@ export interface ResidentsListSnapshot {
   filters: ResidentsListFilters;
 }
 
-export type ResidentRentRecordStatus =
-  | "paid"
-  | "overdue"
-  | "due-soon"
-  | "upcoming";
+/** Same centrally calculated statuses used by the Rent & Payments module. */
+export type ResidentRentRecordStatus = ObligationStatus;
 
 export interface ResidentPaymentAttempt {
   id: string;
@@ -129,6 +127,8 @@ export interface ResidentPaymentAttempt {
   statusLabel: string;
   paidOn: IsoDate;
   paidOnLabel: string;
+  transactionRef: string | null;
+  notes: string | null;
 }
 
 /** One billing month's rent charge for a resident, derived from the dataset. */
@@ -145,7 +145,7 @@ export interface ResidentRentRecord {
   outstandingAmount: number;
   outstandingLabel: string;
   status: ResidentRentRecordStatus;
-  /** Badge text, e.g. "Paid", "Overdue · 3d", "Upcoming · 4d". */
+  /** Badge text: "Paid", "Partially paid", "Pending" or "Overdue". */
   statusLabel: string;
   /** Full timing sentence for unpaid rent, e.g. "Overdue by 3 days". */
   statusDetail: string | null;

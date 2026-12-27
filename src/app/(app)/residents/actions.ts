@@ -26,6 +26,9 @@ function revalidateResidentViews(residentId?: string) {
   revalidatePath("/residents");
   if (residentId) revalidatePath(`/residents/${residentId}`);
   revalidatePath("/dashboard");
+  // Rent obligations, payment targets and resident labels surface on the
+  // Payments page, so keep it in sync with resident changes too.
+  revalidatePath("/payments");
 }
 
 export async function createResidentAction(

@@ -49,34 +49,60 @@ export interface Resident {
   updatedAt: IsoDateTime;
 }
 
-/** Rent charged to one resident for one billing month. */
+/**
+ * Rent charged to one resident for one billing month.
+ *
+ * `amountPaid`, outstanding balance and payment status are derived from the
+ * obligation plus its settled payments by `src/lib/rent-ledger.ts` — they are
+ * never stored twice, so a bill can't disagree with its own receipts.
+ */
 export interface RentObligation {
   id: string;
   residentId: string;
   billingMonth: BillingMonth;
-  /** Amount charged for the month, in whole rupees. */
+  /** Amount charged for the month, as an exact integer in whole rupees. */
   amountDue: number;
   dueDate: IsoDate;
+  /** ISO timestamp of when the rent charge was created. */
+  createdAt: IsoDateTime;
 }
 
-export type PaymentMethod = "UPI" | "Bank Transfer" | "Cash";
+export type PaymentMethod = "UPI" | "Bank Transfer" | "Cash" | "Other";
 
 /**
- * - `paid` — money received; counts toward rent collected.
+ * - `paid` — money received and verified; counts toward rent collected.
  * - `pending` — initiated but not settled; does not reduce the balance yet.
  * - `failed` — did not go through; does not reduce the balance.
  */
 export type PaymentStatus = "paid" | "pending" | "failed";
 
+/**
+ * Payment progress for a rent obligation, derived centrally by
+ * `src/lib/rent-ledger.ts`:
+ * - `paid` — outstanding balance is zero.
+ * - `partially-paid` — some money was received, but a balance remains.
+ * - `pending` — nothing received yet and the due date has not passed.
+ * - `overdue` — nothing received yet and the due date has passed.
+ */
+export type ObligationStatus = "paid" | "partially-paid" | "pending" | "overdue";
+
 export interface Payment {
   id: string;
+  /** Rent obligation this receipt or attempt is applied to. */
   obligationId: string;
   residentId: string;
+  /** Amount tendered, as an exact integer in whole rupees. */
   amount: number;
   method: PaymentMethod;
   status: PaymentStatus;
-  /** Date the payment was made (or initiated, for pending payments). */
+  /** Date the payment was made (or initiated, for pending attempts). */
   paidOn: IsoDate;
+  /** Bank / UPI / cheque reference supplied by the owner, when any. */
+  transactionRef?: string | null;
+  /** Free-form note recorded with the payment attempt. */
+  notes?: string | null;
+  /** ISO timestamp of when the payment record was created. */
+  createdAt: IsoDateTime;
 }
 
 /**

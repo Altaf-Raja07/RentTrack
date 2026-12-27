@@ -437,6 +437,9 @@ const DEMO_PAYMENT_ATTEMPTS: readonly Payment[] = [
     method: "UPI",
     status: "pending",
     paidOn: "2026-12-20",
+    transactionRef: "UPI20261220950066",
+    notes: "Initiated from the resident's bank app; awaiting settlement.",
+    createdAt: "2026-12-20T10:15:00.000Z",
   },
   {
     id: "pay-20261219-res-304",
@@ -446,8 +449,24 @@ const DEMO_PAYMENT_ATTEMPTS: readonly Payment[] = [
     method: "Bank Transfer",
     status: "failed",
     paidOn: "2026-12-19",
+    transactionRef: "NEFT20261219600044",
+    notes: "Bank declined the transfer; no money was received.",
+    createdAt: "2026-12-19T09:40:00.000Z",
   },
 ];
+
+function demoReferenceFor(
+  method: PaymentMethod,
+  billingMonth: BillingMonth,
+  residentId: string,
+): string | null {
+  if (method === "Cash") return null;
+  const monthPart = billingMonth.replace("-", "");
+  const residentPart = residentId.replace("res-", "");
+  return method === "UPI"
+    ? `UTR${monthPart}${residentPart}`
+    : `NEFT${monthPart}${residentPart}`;
+}
 
 const DEMO_METHODS: readonly PaymentMethod[] = ["UPI", "Bank Transfer", "Cash"];
 
@@ -476,6 +495,7 @@ function buildDemoRentDataset(): RentDataset {
         billingMonth,
         amountDue: resident.monthlyRent,
         dueDate,
+        createdAt: `${billingMonth}-01T04:00:00.000Z`,
       });
 
       if (unpaidResidentIds.has(resident.id)) return;
@@ -510,6 +530,9 @@ function buildDemoRentDataset(): RentDataset {
         method,
         status: "paid",
         paidOn,
+        transactionRef: demoReferenceFor(method, billingMonth, resident.id),
+        notes: null,
+        createdAt: `${paidOn}T06:30:00.000Z`,
       });
     });
   }

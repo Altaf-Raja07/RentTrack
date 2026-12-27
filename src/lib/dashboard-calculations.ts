@@ -8,9 +8,11 @@ import {
   isBillingMonth,
   listBillingMonthsEndingAt,
 } from "@/lib/date";
+import { PAYMENT_STATUS_LABELS } from "@/lib/payment-constants";
 import {
-  calculateSettledAmounts,
-  sumPaidByObligation,
+  buildDatasetBalances,
+  isObligationOverdue,
+  type ObligationBalance,
 } from "@/lib/rent-ledger";
 import { describeRentDue } from "@/lib/rent-status";
 import type {
@@ -23,7 +25,6 @@ import type {
 } from "@/types/dashboard";
 import type {
   BillingMonth,
-  PaymentStatus,
   RentDataset,
   RentObligation,
   Resident,
@@ -43,18 +44,12 @@ export const COLLECTION_WINDOW_MONTHS = 6;
 /** Maximum number of rows returned for recent payment activity. */
 export const RECENT_PAYMENTS_LIMIT = 7;
 
-const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  paid: "Paid",
-  pending: "Pending",
-  failed: "Failed",
-};
-
 interface LedgerIndex {
   residentById: Map<string, Resident>;
   obligationById: Map<string, RentObligation>;
   obligationsByMonth: Map<BillingMonth, RentObligation[]>;
-  /** Settled (paid) amount applied to each obligation, capped at amount due. */
-  settledByObligation: Map<string, number>;
+  /** Shared ledger balances (paid / outstanding) for every obligation. */
+  balancesByObligation: Map<string, ObligationBalance>;
 }
 
 function indexLedger(dataset: RentDataset): LedgerIndex {
@@ -75,23 +70,23 @@ function indexLedger(dataset: RentDataset): LedgerIndex {
     }
   }
 
-  const settledByObligation = calculateSettledAmounts(
-    dataset.rentObligations,
-    sumPaidByObligation(dataset.payments),
-  );
+  const balancesByObligation = buildDatasetBalances(dataset);
 
   return {
     residentById,
     obligationById,
     obligationsByMonth,
-    settledByObligation,
+    balancesByObligation,
   };
 }
 
-function outstandingFor(obligation: RentObligation, ledger: LedgerIndex): number {
-  return Math.max(
-    0,
-    obligation.amountDue - (ledger.settledByObligation.get(obligation.id) ?? 0),
+function balanceFor(obligation: RentObligation, ledger: LedgerIndex): ObligationBalance {
+  return (
+    ledger.balancesByObligation.get(obligation.id) ?? {
+      amountDue: obligation.amountDue,
+      amountPaid: 0,
+      outstanding: obligation.amountDue,
+    }
   );
 }
 
@@ -161,17 +156,22 @@ export function calculateDashboardStats(
   const pendingResidentIds = new Set<string>();
 
   for (const obligation of obligations) {
-    const settled = ledger.settledByObligation.get(obligation.id) ?? 0;
-    const outstanding = outstandingFor(obligation, ledger);
+    const balance = balanceFor(obligation, ledger);
 
     rentBilled += obligation.amountDue;
-    rentCollected += settled;
-    rentPending += outstanding;
+    rentCollected += balance.amountPaid;
+    rentPending += balance.outstanding;
 
-    if (outstanding > 0) {
+    if (balance.outstanding > 0) {
       pendingResidentIds.add(obligation.residentId);
-      if (compareIsoDates(obligation.dueDate, dataset.asOfDate) < 0) {
-        overdueAmount += outstanding;
+      if (
+        isObligationOverdue(
+          obligation.dueDate,
+          balance.outstanding,
+          dataset.asOfDate,
+        )
+      ) {
+        overdueAmount += balance.outstanding;
         overdueCount += 1;
       }
     }
@@ -216,9 +216,10 @@ export function buildMonthlyCollection(
     let billed = 0;
 
     for (const obligation of obligations) {
+      const balance = balanceFor(obligation, ledger);
       billed += obligation.amountDue;
-      collected += ledger.settledByObligation.get(obligation.id) ?? 0;
-      pending += outstandingFor(obligation, ledger);
+      collected += balance.amountPaid;
+      pending += balance.outstanding;
     }
 
     return {
@@ -247,7 +248,7 @@ export function buildUpcomingRent(
   const items: UpcomingRentItem[] = [];
 
   for (const obligation of obligations) {
-    const outstanding = outstandingFor(obligation, ledger);
+    const outstanding = balanceFor(obligation, ledger).outstanding;
     if (outstanding <= 0) continue;
 
     const resident = ledger.residentById.get(obligation.residentId);
